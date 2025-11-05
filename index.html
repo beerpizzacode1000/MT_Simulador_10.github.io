@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Máquina de Turing Interactiva</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+
+        .tape-container {
+            background: linear-gradient(to bottom, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .tape {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: auto;
+            padding: 20px 0;
+            min-height: 120px;
+        }
+
+        .cell {
+            width: 60px;
+            height: 60px;
+            border: 3px solid #667eea;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 0 2px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .cell.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            transform: scale(1.15);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.5);
+            z-index: 10;
+        }
+
+        .head-indicator {
+            position: absolute;
+            top: -35px;
+            font-size: 30px;
+            animation: bounce 0.5s infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-5px); }
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #495057;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .state-display {
+            text-align: center;
+            font-size: 24px;
+            padding: 15px;
+            background: linear-gradient(135deg, #84fab0, #8fd3f4);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .examples {
+            background: #fff3cd;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 5px solid #ffc107;
+        }
+
+        .examples h3 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+
+        .example-btn {
+            display: inline-block;
+            padding: 8px 16px;
+            margin: 5px;
+            background: white;
+            border: 2px solid #ffc107;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .example-btn:hover {
+            background: #ffc107;
+            color: white;
+        }
+
+        .transitions-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .transitions-table th,
+        .transitions-table td {
+            padding: 8px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+        }
+
+        .transitions-table th {
+            background: #667eea;
+            color: white;
+        }
+
+        .info-panel {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 5px solid #2196F3;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .speed-control input[type="range"] {
+            flex: 1;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .cell {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+            
+            .controls {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Máquina de Turing Interactiva</h1>
+        <p class="subtitle">Simulador educativo de computación teórica</p>
+
+        <div class="info-panel">
+            <strong>ℹ️ Sobre la Máquina de Turing:</strong> Modelo computacional que define un autómata capaz de implementar cualquier algoritmo de computación. Consta de una cinta infinita, un cabezal lector/escritor y un conjunto de estados con transiciones.
+        </div>
+
+        <div class="state-display" id="stateDisplay">
+            Estado: q0 | Pasos: 0
+        </div>
+
+        <div class="tape-container">
+            <div class="tape" id="tape"></div>
+        </div>
+
+        <div class="speed-control">
+            <label>Velocidad:</label>
+            <input type="range" id="speedSlider" min="100" max="2000" value="500" step="100">
+            <span id="speedValue">500ms</span>
+        </div>
+
+        <div class="controls">
+            <button class="btn-primary" id="stepBtn" onclick="step()">▶️ Paso</button>
+            <button class="btn-success" id="runBtn" onclick="run()">⏯️ Ejecutar</button>
+            <button class="btn-danger" id="stopBtn" onclick="stop()" disabled>⏹️ Detener</button>
+            <button class="btn-secondary" onclick="reset()">🔄 Reiniciar</button>
+        </div>
+
+        <div class="examples">
+            <h3>📚 Ejemplos Predefinidos:</h3>
+            <button class="example-btn" onclick="loadExample('increment')">Incremento Binario</button>
+            <button class="example-btn" onclick="loadExample('palindrome')">Detector de Palíndromos</button>
+            <button class="example-btn" onclick="loadExample('copy')">Duplicar Cadena</button>
+            <button class="example-btn" onclick="loadExample('unary')">Suma Unaria</button>
+        </div>
+
+        <div class="input-section">
+            <div class="input-group">
+                <label>🎬 Cinta Inicial (use _ para blanco):</label>
+                <input type="text" id="initialTape" value="101_" placeholder="Ej: 101_">
+            </div>
+
+            <div class="input-group">
+                <label>⚙️ Transiciones (formato: estado_actual,simbolo_leido,nuevo_estado,simbolo_escribir,direccion)</label>
+                <textarea id="transitions" rows="8" placeholder="Ej: q0,1,q0,1,R"></textarea>
+            </div>
+
+            <button class="btn-primary" onclick="loadCustomMachine()" style="width: 100%;">
+                ✅ Cargar Máquina Personalizada
+            </button>
+        </div>
+
+        <div class="info-panel">
+            <strong>📖 Formato de transiciones:</strong><br>
+            • estado_actual,simbolo_leido,nuevo_estado,simbolo_escribir,direccion<br>
+            • Dirección: L (izquierda), R (derecha), S (sin movimiento)<br>
+            • Use _ para representar celdas en blanco<br>
+            • Estados de aceptación: termine con estado 'halt' o 'accept'
+        </div>
+    </div>
+
+    <script>
+        let tape = [];
+        let head = 0;
+        let state = 'q0';
+        let transitions = {};
+        let running = false;
+        let steps = 0;
+        let speed = 500;
+        let runInterval = null;
+
+        const examples = {
+            increment: {
+                tape: '101_',
+                transitions: [
+                    'q0,0,q0,0,R',
+                    'q0,1,q0,1,R',
+                    'q0,_,q1,_,L',
+                    'q1,0,halt,1,S',
+                    'q1,1,q1,0,L',
+                    'q1,_,halt,1,S'
+                ],
+                description: 'Incrementa un número binario en 1'
+            },
+            palindrome: {
+                tape: 'aba_',
+                transitions: [
+                    'q0,a,q1,_,R',
+                    'q0,b,q2,_,R',
+                    'q0,_,accept,_,S',
+                    'q1,a,q1,a,R',
+                    'q1,b,q1,b,R',
+                    'q1,_,q3,_,L',
+                    'q2,a,q2,a,R',
+                    'q2,b,q2,b,R',
+                    'q2,_,q4,_,L',
+                    'q3,a,q5,_,L',
+                    'q3,_,accept,_,S',
+                    'q4,b,q5,_,L',
+                    'q4,_,accept,_,S',
+                    'q5,a,q5,a,L',
+                    'q5,b,q5,b,L',
+                    'q5,_,q0,_,R'
+                ],
+                description: 'Verifica si una cadena es palíndromo'
+            },
+            copy: {
+                tape: '111_',
+                transitions: [
+                    'q0,1,q1,X,R',
+                    'q0,_,halt,_,S',
+                    'q1,1,q1,1,R',
+                    'q1,_,q2,1,L',
+                    'q2,1,q2,1,L',
+                    'q2,X,q0,X,R'
+                ],
+                description: 'Duplica una cadena de unos'
+            },
+            unary: {
+                tape: '111+11_',
+                transitions: [
+                    'q0,1,q0,1,R',
+                    'q0,+,q1,1,R',
+                    'q1,1,q1,1,R',
+                    'q1,_,q2,_,L',
+                    'q2,1,halt,_,S'
+                ],
+                description: 'Suma dos números en notación unaria'
+            }
+        };
+
+        function initTape(initial) {
+            tape = initial.split('');
+            if (tape.length < 15) {
+                const blanks = 15 - tape.length;
+                tape = tape.concat(Array(blanks).fill('_'));
+            }
+            head = 0;
+            state = 'q0';
+            steps = 0;
+            renderTape();
+            updateStateDisplay();
+        }
+
+        function renderTape() {
+            const tapeEl = document.getElementById('tape');
+            tapeEl.innerHTML = '';
+            
+            const start = Math.max(0, head - 7);
+            const end = Math.min(tape.length, head + 8);
+            
+            for (let i = start; i < end; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                if (i === head) {
+                    cell.classList.add('active');
+                    const indicator = document.createElement('div');
+                    indicator.className = 'head-indicator';
+                    indicator.textContent = '▼';
+                    cell.appendChild(indicator);
+                }
+                cell.textContent = tape[i];
+                tapeEl.appendChild(cell);
+            }
+        }
+
+        function updateStateDisplay() {
+            document.getElementById('stateDisplay').innerHTML = 
+                `Estado: <strong>${state}</strong> | Pasos: <strong>${steps}</strong>`;
+        }
+
+        function step() {
+            if (state === 'halt' || state === 'accept' || state === 'reject') {
+                alert(`Máquina detenida en estado: ${state}`);
+                return;
+            }
+
+            const symbol = tape[head];
+            const key = `${state},${symbol}`;
+            
+            if (!transitions[key]) {
+                alert(`No hay transición definida para (${state}, ${symbol}). Máquina detenida.`);
+                state = 'halt';
+                updateStateDisplay();
+                return;
+            }
+
+            const [newState, writeSymbol, direction] = transitions[key];
+            
+            tape[head] = writeSymbol;
+            state = newState;
+            
+            if (direction === 'R') {
+                head++;
+                if (head >= tape.length) {
+                    tape.push('_');
+                }
+            } else if (direction === 'L') {
+                head--;
+                if (head < 0) {
+                    tape.unshift('_');
+                    head = 0;
+                }
+            }
+            
+            steps++;
+            renderTape();
+            updateStateDisplay();
+
+            if (state === 'halt' || state === 'accept' || state === 'reject') {
+                stop();
+                setTimeout(() => {
+                    alert(`✅ Máquina finalizada en estado: ${state}\nPasos ejecutados: ${steps}`);
+                }, 300);
+            }
+        }
+
+        function run() {
+            if (running) return;
+            running = true;
+            document.getElementById('runBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            document.getElementById('stepBtn').disabled = true;
+            
+            runInterval = setInterval(() => {
+                if (state === 'halt' || state === 'accept' || state === 'reject') {
+                    stop();
+                    return;
+                }
+                step();
+            }, speed);
+        }
+
+        function stop() {
+            running = false;
+            if (runInterval) {
+                clearInterval(runInterval);
+                runInterval = null;
+            }
+            document.getElementById('runBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('stepBtn').disabled = false;
+        }
+
+        function reset() {
+            stop();
+            const initialTape = document.getElementById('initialTape').value;
+            initTape(initialTape);
+        }
+
+        function loadExample(exampleName) {
+            stop();
+            const example = examples[exampleName];
+            document.getElementById('initialTape').value = example.tape;
+            document.getElementById('transitions').value = example.transitions.join('\n');
+            loadCustomMachine();
+            alert(`📚 Ejemplo cargado: ${example.description}`);
+        }
+
+        function loadCustomMachine() {
+            stop();
+            const transitionsText = document.getElementById('transitions').value;
+            const lines = transitionsText.split('\n').filter(l => l.trim());
+            
+            transitions = {};
+            for (const line of lines) {
+                const parts = line.split(',').map(p => p.trim());
+                if (parts.length !== 5) {
+                    alert(`Formato incorrecto en: ${line}`);
+                    return;
+                }
+                const [s, sym, ns, ws, dir] = parts;
+                transitions[`${s},${sym}`] = [ns, ws, dir];
+            }
+            
+            const initialTape = document.getElementById('initialTape').value;
+            initTape(initialTape);
+            alert('✅ Máquina cargada correctamente');
+        }
+
+        document.getElementById('speedSlider').addEventListener('input', function(e) {
+            speed = parseInt(e.target.value);
+            document.getElementById('speedValue').textContent = speed + 'ms';
+            if (running) {
+                stop();
+                run();
+            }
+        });
+
+        // Inicializar con ejemplo de incremento
+        loadExample('increment');
+    </script>
+</body>
+</html>
